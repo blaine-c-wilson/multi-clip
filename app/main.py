@@ -22,10 +22,16 @@ STATIC_DIR = Path(__file__).parent / "static"
 app = FastAPI(title="multi-clip")
 
 
+# A label is a note to yourself about a clip ("Team wiki URL"); it's shown
+# above the clip but never copied with it.
+Label = Field(default=None, max_length=200)
+
+
 class ClipIn(BaseModel):
     """What a client sends to create a text clip."""
 
     text: str = Field(min_length=1, max_length=10_000)
+    label: str | None = Label
 
 
 class Clip(BaseModel):
@@ -34,6 +40,7 @@ class Clip(BaseModel):
     id: str
     kind: str  # "text" or "image"
     created_at: datetime
+    label: str | None = None
     text: str | None = None  # text clips
     content_type: str | None = None  # image clips
     expires_at: datetime | None = None  # image clips
@@ -57,10 +64,18 @@ class ImageClipIn(BaseModel):
     """What a client sends once the image is in S3."""
 
     id: str = Field(pattern=ID_PATTERN)
+    label: str | None = Label
 
 
 store = make_store()
 bucket = make_bucket()
+
+
+def with_label(clip: dict, label: str | None) -> dict:
+    """Add the label to a new clip, unless it's blank."""
+    if label and label.strip():
+        clip["label"] = label.strip()
+    return clip
 
 
 def need_bucket():
@@ -102,7 +117,7 @@ def create_clip(clip_in: ClipIn) -> Clip:
         "text": clip_in.text,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
-    store.add(clip)
+    store.add(with_label(clip, clip_in.label))
     return clip
 
 
@@ -140,7 +155,7 @@ def create_image_clip(image_in: ImageClipIn) -> Clip:
         "created_at": now.isoformat(),
         "expires_at": int((now + timedelta(days=KEEP_DAYS)).timestamp()),
     }
-    store.add(clip)
+    store.add(with_label(clip, image_in.label))
     return clip
 
 

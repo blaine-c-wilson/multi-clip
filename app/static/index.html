@@ -9,12 +9,15 @@
     body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
     /* 1em is the heading's font size, so the logo matches the text height. */
     h1 img { height: 1em; vertical-align: middle; }
+    #label { width: 100%; box-sizing: border-box; font: inherit; margin-bottom: 0.25rem; }
     textarea { width: 100%; min-height: 5rem; box-sizing: border-box; font: inherit; }
     button { font: inherit; cursor: pointer; }
     ul { list-style: none; padding: 0; }
     li { border: 1px solid #ccc; border-radius: 6px; padding: 0.75rem; margin-bottom: 0.5rem; }
     /* Every other clip gets a 10% gray background (10% black, 90% white), starting with the top one. */
     li:nth-child(odd) { background: #e6e6e6; }
+    /* user-select: none keeps the label out of a mouse selection of the clip, too. */
+    li .label { font-weight: 600; font-size: 0.9rem; margin-bottom: 0.25rem; user-select: none; }
     li pre { white-space: pre-wrap; margin: 0 0 0.5rem; font: inherit; }
     li img { display: block; max-width: 100%; max-height: 20rem; margin-bottom: 0.5rem; }
     #new-image { margin: 0.5rem 0 1rem; }
@@ -29,6 +32,7 @@
   <h1>multi-clip <img src="/favicon.svg" alt=""></h1>
 
   <form id="new-clip">
+    <input id="label" maxlength="200" placeholder="Label (optional): a note to yourself, never copied">
     <textarea id="text" placeholder="Paste or type a clip, or drop an image here..." required></textarea>
     <button type="submit">Save clip</button>
   </form>
@@ -43,6 +47,7 @@
 
   <script>
     const list = document.getElementById("clips");
+    const labelBox = document.getElementById("label");
     // Copy buttons of the clips on screen, top first, for the keyboard shortcuts.
     let copyButtons = [];
 
@@ -91,6 +96,12 @@
           shortcut.title = `Press Cmd+Option+${copyButtons.length} to copy this clip`;
           meta.append(" ", shortcut);
         }
+        if (clip.label) {
+          const label = document.createElement("div");
+          label.className = "label";
+          label.textContent = clip.label;
+          item.append(label);
+        }
         item.append(content, meta);
         list.append(item);
       }
@@ -102,9 +113,10 @@
       await fetch("/api/clips", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: textBox.value }),
+        body: JSON.stringify({ text: textBox.value, label: labelBox.value }),
       });
       textBox.value = "";
+      labelBox.value = "";
       loadClips();
     };
 
@@ -142,7 +154,7 @@
 
     // Three steps: ask the app for a signed form, send the image straight to
     // S3 with it (Lambda can't take big uploads), then tell the app it's there.
-    async function saveImage(file) {
+    async function saveImage(file, label = labelBox.value) {
       if (file.size > 5 * 1024 * 1024) return alert("Images can be up to 5 MB.");
       let response = await fetch("/api/uploads", {
         method: "POST",
@@ -161,9 +173,10 @@
       response = await fetch("/api/image-clips", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: upload.id }),
+        body: JSON.stringify({ id: upload.id, label }),
       });
       if (!response.ok) return alert((await response.json()).detail);
+      labelBox.value = "";
       loadClips();
     }
 
@@ -190,7 +203,8 @@
       const files = [...event.dataTransfer.files];
       const images = files.filter((f) => f.type.startsWith("image/"));
       if (images.length < files.length) alert("Only images can be dropped here.");
-      for (const file of images) await saveImage(file);
+      const label = labelBox.value; // one label for all the dropped images
+      for (const file of images) await saveImage(file, label);
     });
 
     // Pasting an image anywhere on the page (e.g. a screenshot) saves it.

@@ -234,3 +234,30 @@ def test_bucket_is_chosen_by_environment(monkeypatch):
     assert images.make_bucket() is None
     monkeypatch.setenv("IMAGES_BUCKET", "images")
     assert images.make_bucket().name == "images"
+
+
+def test_label_is_kept_apart_from_the_text():
+    body = client.post("/api/clips", json={"text": "https://wiki.example.com", "label": "Team wiki"}).json()
+    assert body["text"] == "https://wiki.example.com"
+    assert body["label"] == "Team wiki"
+    assert client.get("/api/clips").json() == [body]
+
+
+def test_blank_label_is_dropped():
+    body = client.post("/api/clips", json={"text": "hi", "label": "   "}).json()
+    assert "label" not in body
+    assert "label" not in client.post("/api/clips", json={"text": "hi"}).json()
+
+
+def test_label_is_trimmed_and_limited():
+    body = client.post("/api/clips", json={"text": "hi", "label": "  Note  "}).json()
+    assert body["label"] == "Note"
+    response = client.post("/api/clips", json={"text": "hi", "label": "x" * 201})
+    assert response.status_code == 422
+
+
+def test_image_clip_can_have_a_label():
+    form = client.post("/api/uploads", json={"content_type": "image/png"}).json()
+    requests.post(form["url"], data=form["fields"], files={"file": b"\x89PNG"})
+    response = client.post("/api/image-clips", json={"id": form["id"], "label": "Logo draft"})
+    assert response.json()["label"] == "Logo draft"

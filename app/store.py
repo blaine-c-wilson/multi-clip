@@ -4,10 +4,10 @@ On AWS, clips live in a DynamoDB table named by the CLIPS_TABLE environment
 variable. Without it (running locally, or in CI's smoke test) they're kept in
 memory and disappear when the app restarts.
 
-Each clip is a dict with "id", "kind" and "created_at". A "text" clip has
-"text"; an "image" clip has "image_key" and "content_type" (the image itself
-is in S3, see images.py) and "expires_at", when DynamoDB's time-to-live
-deletes it, in seconds since 1970.
+Each clip is a dict with "id", "kind", "created_at" and, if given, "label".
+A "text" clip has "text"; an "image" clip has "image_key" and "content_type"
+(the image itself is in S3, see images.py) and "expires_at", when DynamoDB's
+time-to-live deletes it, in seconds since 1970.
 """
 
 import os
