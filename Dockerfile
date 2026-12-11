@@ -8,7 +8,7 @@
 # to upgrade, mirror the new version by hand (see README) and update the digest.
 FROM ghcr.io/blaine-c-wilson/aws-lambda-adapter:1.1.0@sha256:17cfd08eff1dfea3f6a9a1e9c65fdac80aa4919b6085e746615530f43f57d2f1 AS lambda-adapter
 
-FROM python:3.14-slim@sha256:cd89c30eda26ee911a4611b18680086e0ea42e6f5f8cbe653d07fa7958c9cec8
+FROM python:3.14-slim@sha256:38252129834048ebaf378a26f982717f92dc6328708291e8638eb3d9c5940e58
 
 # Don't write .pyc files, flush logs immediately, and keep pip quiet and cache-free.
 ENV PYTHONDONTWRITEBYTECODE=1 \
