@@ -63,12 +63,14 @@ jobs:
 
       # Registries sometimes rate-limit image downloads (HTTP 429). Retry only that
       # failure, waiting longer each time; any other build error fails straight away.
+      # --provenance=false: newer Docker attaches a build record by default, which
+      # turns the pushed image into an "image index" that Lambda rejects.
       - name: Build image
         run: |
           set -o pipefail
           log="$RUNNER_TEMP/build.log"
           for attempt in 1 2 3; do
-            if docker build -t multi-clip:ci . 2>&1 | tee "$log"; then
+            if docker build --provenance=false -t multi-clip:ci . 2>&1 | tee "$log"; then
               echo "Build succeeded on attempt $attempt"
               exit 0
             fi
