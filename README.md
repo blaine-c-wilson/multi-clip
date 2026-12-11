@@ -36,7 +36,7 @@ known vulnerability; those are listed in `scripts/lock.sh`. Pass the date 14 day
 
 ```bash
 pip install uv
-scripts/lock.sh 2026-10-16
+scripts/lock.sh 2026-11-26
 ```
 
 ## Checking for vulnerabilities
